@@ -1,0 +1,81 @@
+# =============================================================================
+# AMC Notifier configuration
+# Copy to config.yaml and edit. Secrets (API key, notification tokens) go in
+# .env, not here — see .env.example.
+# =============================================================================
+
+# Theatres to survey. Find IDs with:  uv run amc-notifier theatres --city "New York" --state NY
+theatres:
+  - id: 610
+    name: AMC Lincoln Square 13
+  - id: 2310
+    name: AMC Empire 25
+
+# Polling cadence.
+poll:
+  interval: 300          # seconds between polls normally
+  days_ahead: 14         # how far ahead to survey
+  concurrency: 8         # parallel theatre/date requests per cycle
+  # Inside a burst window the interval drops for near-instant detection.
+  # AMC usually drops the next week's showtimes Wednesday afternoons (ET),
+  # and big-title advance sales are announced ahead of time — add a window
+  # for those days.
+  burst_windows:
+    - days: [wed]
+      start: "10:00"
+      end: "17:00"
+      interval: 1.0      # poll every second
+    # Example: a known on-sale day for a specific release
+    # - start: "08:55"
+    #   end: "12:00"
+    #   interval: 0.5
+
+# Watch rules. Each rule filters new showtimes and (optionally) books them.
+watches:
+  # Notify-only example: any IMAX showing of a title at any configured theatre.
+  - name: dune-imax
+    movie: "Dune"            # case-insensitive substring, or /regex/
+    formats: [imax]          # imax | dolby | prime | laser | 3d | 70mm | dbox | bigd | standard
+    days: [fri, sat]         # optional: limit to these weekdays
+    time_after: "17:00"      # optional: earliest acceptable start
+    time_before: "22:30"     # optional: latest acceptable start
+    book: off                # off = notify only
+
+  # Auto-booking example: grab opening-night tickets the moment they appear.
+  - name: opening-night
+    movie: "Avengers"
+    theatres: [610]          # optional: subset of the theatres above
+    formats: [imax, dolby]   # any of these formats qualifies
+    dates:                   # optional absolute date window
+      from: 2026-12-17
+      to: 2026-12-19
+    time_after: "18:00"
+    tickets:
+      alist: 1               # your free A-List reservation (max 1 per showing)
+      adult: 2               # additional paid tickets on your saved payment method
+    seats:
+      row_target: 0.65       # 0.0 = front row, 1.0 = back row
+      avoid_front_rows: 2
+      adjacent: true         # require the whole party seated together
+    book: confirm            # confirm = stage checkout, hold seats, wait for
+                             #           your Enter in the terminal (or finish
+                             #           manually in the open browser window)
+                             # full    = complete the purchase automatically
+    max_bookings: 1          # stop after this many successful bookings
+
+# Also send a digest of new showtimes that matched no rule?
+notify_unmatched: false
+
+# Notification channels: stdout | pushover | telegram | email
+# (credentials for each live in .env)
+notify:
+  methods: [stdout]
+
+# Browser used for booking.
+browser:
+  headless: false          # headed is much more reliable against bot checks
+  prewarm: true            # keep a logged-in browser warm during burst windows
+  confirm_timeout: 480     # seconds to hold seats in confirm mode
+  # profile_dir: ~/.amc-notifier/profile
+
+# state_file: ~/.amc-notifier/state.json

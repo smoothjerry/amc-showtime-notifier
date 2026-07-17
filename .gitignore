@@ -1,9 +1,11 @@
 # Environment & secrets
 .env
 *.env
+config.yaml
 
-# State file
+# State
 .amc_showtimes_state.json
+.amc-notifier/
 
 # Python
 __pycache__/
